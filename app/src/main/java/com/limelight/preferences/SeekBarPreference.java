@@ -2,10 +2,13 @@ package com.limelight.preferences;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.preference.DialogPreference;
 import android.util.AttributeSet;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -70,13 +73,23 @@ public class SeekBarPreference extends DialogPreference
     @Override
     protected View onCreateDialogView() {
 
+        // Paint an opaque white card with explicit text colors. Some customized
+        // ROMs (e.g. JmGo / 坚果 projectors) apply a dialog theme where the default
+        // text color is invisible, which made the bitrate value and description
+        // impossible to read. Setting these explicitly keeps the dialog legible.
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int pad = (int) (16 * density);
+
         LinearLayout.LayoutParams params;
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(6, 6, 6, 6);
+        layout.setBackgroundColor(Color.WHITE);
+        layout.setPadding(pad, pad, pad, pad);
 
         TextView splashText = new TextView(context);
-        splashText.setPadding(30, 10, 30, 10);
+        splashText.setPadding(pad, pad / 2, pad, pad / 2);
+        splashText.setTextColor(0xFF555555);
+        splashText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         if (dialogMessage != null) {
             splashText.setText(dialogMessage);
         }
@@ -84,7 +97,9 @@ public class SeekBarPreference extends DialogPreference
 
         valueText = new TextView(context);
         valueText.setGravity(Gravity.CENTER_HORIZONTAL);
-        valueText.setTextSize(32);
+        valueText.setTextColor(0xFF0B57D0);
+        valueText.setTypeface(Typeface.DEFAULT_BOLD);
+        valueText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
         // Default text for value; hides bug where OnSeekBarChangeListener isn't called when opacity is 0%
         valueText.setText("0%");
         params = new LinearLayout.LayoutParams(
@@ -176,7 +191,15 @@ public class SeekBarPreference extends DialogPreference
     public void showDialog(Bundle state) {
         super.showDialog(state);
 
-        Button positiveButton = ((AlertDialog) getDialog()).getButton(AlertDialog.BUTTON_POSITIVE);
+        AlertDialog dialog = (AlertDialog) getDialog();
+
+        Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        // Force a visible, high-contrast color. On some customized ROMs (e.g. JmGo /
+        // 坚果 projectors) the dialog buttons are drawn in a near-invisible light
+        // color, making the OK/Cancel buttons look like they're missing.
+        styleButton(positiveButton);
+        styleButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+
         positiveButton.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -189,5 +212,14 @@ public class SeekBarPreference extends DialogPreference
                 getDialog().dismiss();
             }
         });
+    }
+
+    private static void styleButton(Button button) {
+        if (button == null) {
+            return;
+        }
+        button.setTextColor(0xFF0B57D0);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
     }
 }
